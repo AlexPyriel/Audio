@@ -21,6 +21,9 @@ namespace Audio.Tests.EditMode
         /// <summary>The last payload passed to <see cref="Save{TData}(TData)"/>, or <see langword="null"/>.</summary>
         internal LocalData LastSaved { get; private set; }
 
+        /// <summary>When set, every save throws the way a full or inaccessible disk does.</summary>
+        internal bool FailSaves { get; set; }
+
         /// <inheritdoc />
         public event Action<Type> DataSaved;
         /// <inheritdoc />
@@ -40,6 +43,9 @@ namespace Audio.Tests.EditMode
                 DataDeleted?.Invoke(typeof(TData));
                 return;
             }
+
+            if (FailSaves)
+                throw new System.IO.IOException("Disk full.");
 
             _store[(typeof(TData), slot ?? string.Empty)] = data;
             SaveCount++;
@@ -62,6 +68,10 @@ namespace Audio.Tests.EditMode
             data = null;
             return false;
         }
+
+        /// <inheritdoc />
+        public ELocalDataStatus GetStatus<TData>(string slot = "") where TData : LocalData =>
+            _store.ContainsKey((typeof(TData), slot ?? string.Empty)) ? ELocalDataStatus.Available : ELocalDataStatus.Missing;
 
         /// <inheritdoc />
         public void Delete<TData>() where TData : LocalData => Delete<TData>("");

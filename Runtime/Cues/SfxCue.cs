@@ -10,9 +10,11 @@ namespace Audio
     /// <remarks>
     /// Catalog ownership and clip resolution stay in the host project. Build a cue once and
     /// pass it to the service; the package keeps no opinion on how cues are stored.
+    /// A cue that Unity creates with every field zeroed, which is what adding a list element in the inspector does,
+    /// gets the defaults below on load. A pitch range of zero is never a real setting, so it marks such a cue.
     /// </remarks>
     [Serializable]
-    public class SfxCue
+    public class SfxCue : ISerializationCallbackReceiver
     {
         /// <summary>
         /// Candidate clips for the cue. The player picks one at random for each playback.
@@ -71,5 +73,21 @@ namespace Audio
         /// sounds so they freeze with the game; turn it on for UI sounds that must stay audible in a pause menu.
         /// </summary>
         public bool IgnoreListenerPause;
+
+        /// <inheritdoc />
+        void ISerializationCallbackReceiver.OnBeforeSerialize()
+        {
+        }
+
+        /// <inheritdoc />
+        void ISerializationCallbackReceiver.OnAfterDeserialize()
+        {
+            if (PitchRange != Vector2.zero)
+                return;
+
+            Volume = 1f;
+            PitchRange = new Vector2(1f, 1f);
+            Priority = 128;
+        }
     }
 }

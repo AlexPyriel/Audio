@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using UnityEngine;
@@ -6,9 +7,9 @@ using UnityEngine;
 namespace Audio.Internal
 {
     /// <summary>
-    /// Default <see cref="IMusicService"/> implementation. Owns two pre-allocated <see cref="AudioSource"/>
-    /// objects under a <c>DontDestroyOnLoad</c> root GameObject and crossfades between them.
-    /// Only one music cue is active at a time.
+    /// Default <see cref="IMusicService"/> implementation. Each track plays on its own pooled
+    /// <see cref="AudioSource"/> under a <c>DontDestroyOnLoad</c> root, so a new track never cuts one that is still
+    /// fading out. One loop per frame advances the fades on real time and applies the current bus volume.
     /// </summary>
     public sealed class MusicService : IMusicService
     {
@@ -19,21 +20,25 @@ namespace Audio.Internal
 
         private readonly IAudioSettingsService _settings;
         private readonly GameObject _root;
-        private AudioSource _active;
-        private AudioSource _idle;
-        private MusicCue _current;
-        private CancellationTokenSource _fadeCts;
+        private readonly List<MusicVoice> _voices = new();
+        private readonly List<AudioSource> _freeSources = new();
+        private readonly CancellationTokenSource _loopCts = new();
+
+        private MusicVoice _current;
+        private double _lastTickTime;
         private bool _isPaused;
         private bool _disposed;
 
         /// <inheritdoc />
-        public MusicCue Current => _current;
+        public MusicCue Current => _current?.Cue;
+
         /// <inheritdoc />
-        public bool IsPlaying => _current != null;
+        public bool IsPlaying => _voices.Count > 0;
+
         /// <inheritdoc />
         public event Action CurrentChanged;
 
-        /// <summary>Creates the crossfading music player; its volume follows <paramref name="settings"/> live.</summary>
+        /// <summary>Creates the music player; its volume follows <paramref name="settings"/> live.</summary>
         /// <param name="settings">Bus volumes and mute flags.</param>
         public MusicService(IAudioSettingsService settings)
         {
@@ -41,21 +46,16 @@ namespace Audio.Internal
 
             _root = new GameObject(ROOT_GO_NAME);
             if (Application.isPlaying)
-            {
                 UnityEngine.Object.DontDestroyOnLoad(_root);
-            }
 
-            _active = CreateSource();
-            _idle = CreateSource();
-
-            _settings.VolumeChanged += OnSettingsChanged;
-            _settings.MutedChanged += OnSettingsChanged;
+            _lastTickTime = Now();
+            RunLoopAsync(_loopCts.Token).Forget();
         }
 
         /// <inheritdoc />
         public void Play(MusicCue cue)
         {
-            if (_disposed) return;
+            if (!IsAlive()) return;
             if (cue == null)
             {
                 Debug.LogWarning(LOG_NULL_CUE);
@@ -66,67 +66,65 @@ namespace Audio.Internal
                 Debug.LogWarning(LOG_NO_CLIP);
                 return;
             }
-            if (ReferenceEquals(cue, _current)) return;
 
-            CancelOngoingFade();
-            CancellationTokenSource cts = new();
-            _fadeCts = cts;
+            // Playing is resuming: a track left paused under a new one would never finish its fade.
+            Resume();
 
-            MusicCue previous = _current;
-            _current = cue;
-            _isPaused = false;
+            if (_current != null && ReferenceEquals(_current.Cue, cue)) return;
 
-            _idle.clip = cue.Clip;
-            _idle.outputAudioMixerGroup = cue.MixerGroup;
-            _idle.loop = cue.Loop;
-            _idle.ignoreListenerPause = cue.IgnoreListenerPause;
-            _idle.volume = 0f;
-            _idle.Play();
+            if (_current != null)
+                Leave(_current, _current.Cue.FadeOutSeconds);
 
-            CrossfadeAsync(cts.Token, previous, cue).Forget();
+            MusicVoice voice = new(AcquireSource(), cue)
+            {
+                Envelope = cue.FadeInSeconds > 0f ? 0f : 1f,
+            };
+            voice.FadeTo(1f, cue.FadeInSeconds);
 
+            AudioSource source = voice.Source;
+            source.clip = cue.Clip;
+            source.outputAudioMixerGroup = cue.MixerGroup;
+            source.loop = cue.Loop;
+            source.ignoreListenerPause = cue.IgnoreListenerPause;
+            source.volume = VolumeOf(voice);
+            source.Play();
+
+            _voices.Add(voice);
+            _current = voice;
             CurrentChanged?.Invoke();
         }
 
         /// <inheritdoc />
         public void Stop(float? fadeOverrideSeconds = null)
         {
-            if (_disposed) return;
-            if (_current == null) return;
+            if (!IsAlive() || _current == null) return;
 
-            MusicCue stopping = _current;
-            CancelOngoingFade();
-            CancellationTokenSource cts = new();
-            _fadeCts = cts;
-
+            MusicVoice stopping = _current;
             _current = null;
-            _isPaused = false;
-
-            float duration = fadeOverrideSeconds ?? stopping.FadeOutSeconds;
-            duration = Mathf.Max(0f, duration);
-            FadeOutAsync(cts.Token, _active, duration).Forget();
-
+            Leave(stopping, fadeOverrideSeconds ?? stopping.Cue.FadeOutSeconds);
+            Advance(0f);
             CurrentChanged?.Invoke();
         }
 
         /// <inheritdoc />
         public void Pause()
         {
-            if (_disposed) return;
-            if (_isPaused) return;
-            _active.Pause();
-            _idle.Pause();
+            if (!IsAlive() || _isPaused || _voices.Count == 0) return;
+
             _isPaused = true;
+            foreach (MusicVoice voice in _voices)
+                voice.Source.Pause();
         }
 
         /// <inheritdoc />
         public void Resume()
         {
-            if (_disposed) return;
-            if (!_isPaused) return;
-            _active.UnPause();
-            _idle.UnPause();
+            if (!IsAlive() || !_isPaused) return;
+
             _isPaused = false;
+            _lastTickTime = Now();
+            foreach (MusicVoice voice in _voices)
+                voice.Source.UnPause();
         }
 
         /// <inheritdoc />
@@ -135,141 +133,127 @@ namespace Audio.Internal
             if (_disposed) return;
             _disposed = true;
 
-            _settings.VolumeChanged -= OnSettingsChanged;
-            _settings.MutedChanged -= OnSettingsChanged;
-
-            CancelOngoingFade();
+            _loopCts.Cancel();
+            _loopCts.Dispose();
+            _voices.Clear();
+            _freeSources.Clear();
+            _current = null;
 
             if (_root != null) DestroyRoot(_root);
         }
 
+        private async UniTaskVoid RunLoopAsync(CancellationToken token)
+        {
+            while (!token.IsCancellationRequested)
+            {
+                bool cancelled = await UniTask.Yield(PlayerLoopTiming.Update, token).SuppressCancellationThrow();
+                if (cancelled) return;
+
+                double now = Now();
+                float deltaSeconds = (float)(now - _lastTickTime);
+                _lastTickTime = now;
+
+                if (IsAlive())
+                    Advance(_isPaused ? 0f : deltaSeconds);
+            }
+        }
+
+        private void Advance(float deltaSeconds)
+        {
+            bool currentEnded = false;
+
+            for (int i = _voices.Count - 1; i >= 0; i--)
+            {
+                MusicVoice voice = _voices[i];
+                AudioSource source = voice.Source;
+                if (source == null)
+                {
+                    _voices.RemoveAt(i);
+                    currentEnded |= voice == _current;
+                    continue;
+                }
+
+                // An instant fade jumps; multiplying infinity by a zero delta would give NaN.
+                voice.Envelope = float.IsPositiveInfinity(voice.Rate)
+                    ? voice.Target
+                    : Mathf.MoveTowards(voice.Envelope, voice.Target, voice.Rate * deltaSeconds);
+                source.volume = VolumeOf(voice);
+
+                if (source.isPlaying)
+                    voice.HasStarted = true;
+
+                bool faded = voice.Leaving && voice.Envelope <= 0f;
+                bool finished = !voice.Cue.Loop && voice.HasStarted && !source.isPlaying && !_isPaused && !IsHeldByListenerPause(source);
+                if (!faded && !finished) continue;
+
+                Release(voice);
+                _voices.RemoveAt(i);
+                currentEnded |= voice == _current;
+            }
+
+            if (!currentEnded) return;
+
+            _current = null;
+            CurrentChanged?.Invoke();
+        }
+
+        private void Leave(MusicVoice voice, float fadeSeconds)
+        {
+            voice.Leaving = true;
+            voice.FadeTo(0f, Mathf.Max(0f, fadeSeconds));
+        }
+
+        private float VolumeOf(MusicVoice voice) =>
+            voice.Envelope * Mathf.Clamp01(voice.Cue.Volume) * _settings.GetEffectiveVolume(EAudioBus.Music);
+
+        private static bool IsHeldByListenerPause(AudioSource source) => AudioListener.pause && !source.ignoreListenerPause;
+
+        private AudioSource AcquireSource()
+        {
+            for (int i = _freeSources.Count - 1; i >= 0; i--)
+            {
+                AudioSource pooled = _freeSources[i];
+                _freeSources.RemoveAt(i);
+                if (pooled != null) return pooled;
+            }
+
+            GameObject go = new(SOURCE_GO_NAME);
+            go.transform.SetParent(_root.transform);
+            AudioSource created = go.AddComponent<AudioSource>();
+            created.playOnAwake = false;
+            return created;
+        }
+
+        private void Release(MusicVoice voice)
+        {
+            AudioSource source = voice.Source;
+            source.Stop();
+            source.clip = null;
+            source.volume = 0f;
+            _freeSources.Add(source);
+        }
+
+        private bool IsAlive()
+        {
+            if (_disposed) return false;
+            if (_root != null) return true;
+
+            // The root died with the application or a forced cleanup: forget sources that no longer exist.
+            _voices.Clear();
+            _freeSources.Clear();
+            _current = null;
+            return false;
+        }
+
+        // Real time, not Time.unscaledTime: it also advances in the Editor outside Play Mode.
+        private static double Now() => Time.realtimeSinceStartupAsDouble;
+
         private static void DestroyRoot(GameObject root)
         {
             if (Application.isPlaying)
-            {
                 UnityEngine.Object.Destroy(root);
-            }
             else
-            {
                 UnityEngine.Object.DestroyImmediate(root);
-            }
-        }
-
-        private async UniTask CrossfadeAsync(CancellationToken ct, MusicCue previous, MusicCue next)
-        {
-            AudioSource fadeOut = _active;
-            AudioSource fadeIn = _idle;
-
-            float fadeOutDuration = previous != null ? Mathf.Max(0f, previous.FadeOutSeconds) : 0f;
-            float fadeInDuration = Mathf.Max(0f, next.FadeInSeconds);
-            float maxDuration = Mathf.Max(fadeOutDuration, fadeInDuration);
-
-            float startTime = Time.unscaledTime;
-            float fadeOutFrom = fadeOut.volume;
-            float fadeInTarget = ComputeTargetVolume(next);
-
-            try
-            {
-                if (maxDuration > 0f)
-                {
-                    while (true)
-                    {
-                        float elapsed = Time.unscaledTime - startTime;
-                        if (elapsed >= maxDuration) break;
-
-                        float outT = fadeOutDuration > 0f ? Mathf.Clamp01(elapsed / fadeOutDuration) : 1f;
-                        float inT = fadeInDuration > 0f ? Mathf.Clamp01(elapsed / fadeInDuration) : 1f;
-
-                        fadeOut.volume = Mathf.Lerp(fadeOutFrom, 0f, outT);
-                        fadeIn.volume = Mathf.Lerp(0f, fadeInTarget, inT);
-
-                        await UniTask.Yield(PlayerLoopTiming.Update, ct);
-                    }
-                }
-
-                fadeOut.Stop();
-                fadeOut.clip = null;
-                fadeIn.volume = fadeInTarget;
-                (_active, _idle) = (fadeIn, fadeOut);
-                ClearFadeCts(ct);
-            }
-            catch (OperationCanceledException)
-            {
-                // Fade was superseded by another Play/Stop call; new fade owns volume from here.
-            }
-        }
-
-        private async UniTask FadeOutAsync(CancellationToken ct, AudioSource source, float duration)
-        {
-            try
-            {
-                if (duration <= 0f)
-                {
-                    source.Stop();
-                    source.clip = null;
-                    ClearFadeCts(ct);
-                    return;
-                }
-
-                float startTime = Time.unscaledTime;
-                float startVolume = source.volume;
-
-                while (true)
-                {
-                    float elapsed = Time.unscaledTime - startTime;
-                    if (elapsed >= duration) break;
-                    float t = Mathf.Clamp01(elapsed / duration);
-                    source.volume = Mathf.Lerp(startVolume, 0f, t);
-                    await UniTask.Yield(PlayerLoopTiming.Update, ct);
-                }
-
-                source.Stop();
-                source.clip = null;
-                ClearFadeCts(ct);
-            }
-            catch (OperationCanceledException)
-            {
-                // Fade was superseded.
-            }
-        }
-
-        private void ClearFadeCts(CancellationToken ct)
-        {
-            if (_fadeCts != null && _fadeCts.Token == ct)
-            {
-                _fadeCts.Dispose();
-                _fadeCts = null;
-            }
-        }
-
-        private void OnSettingsChanged(EAudioBus bus)
-        {
-            if (bus != EAudioBus.Music && bus != EAudioBus.Master) return;
-            if (_current == null) return;
-            if (_fadeCts != null) return; // Fade owns volume during transition.
-            _active.volume = ComputeTargetVolume(_current);
-        }
-
-        private float ComputeTargetVolume(MusicCue cue)
-        {
-            return _settings.GetEffectiveVolume(EAudioBus.Music) * Mathf.Clamp01(cue.Volume);
-        }
-
-        private void CancelOngoingFade()
-        {
-            if (_fadeCts == null) return;
-            _fadeCts.Cancel();
-            _fadeCts.Dispose();
-            _fadeCts = null;
-        }
-
-        private AudioSource CreateSource()
-        {
-            GameObject go = new(SOURCE_GO_NAME);
-            go.transform.SetParent(_root.transform);
-            AudioSource src = go.AddComponent<AudioSource>();
-            src.playOnAwake = false;
-            return src;
         }
     }
 }

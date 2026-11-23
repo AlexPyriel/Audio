@@ -32,12 +32,12 @@ namespace Audio.Tests.EditMode
         }
 
         [Test]
-        public void Constructor_EmptyStorage_PersistsDefaultsOnce()
+        public void Constructor_EmptyStorage_WritesNothing()
         {
+            // Defaults need no file: a failed write must not stop the game from starting.
             InMemoryLocalDataStorage storage = new InMemoryLocalDataStorage();
             AudioSettingsService service = new AudioSettingsService(storage);
-            Assert.That(storage.SaveCount, Is.EqualTo(1));
-            Assert.That(storage.LastSaved, Is.InstanceOf<AudioSettingsData>());
+            Assert.That(storage.SaveCount, Is.EqualTo(0));
         }
 
         [Test]
@@ -118,8 +118,9 @@ namespace Audio.Tests.EditMode
             int saveCountBefore = storage.SaveCount;
 
             service.SetVolume(EAudioBus.Music, 0.25f);
+            service.Dispose();
 
-            Assert.That(storage.SaveCount, Is.EqualTo(saveCountBefore + 1));
+            Assert.That(storage.SaveCount, Is.EqualTo(saveCountBefore + 1), "Dispose must write a pending change.");
             AudioSettingsData saved = (AudioSettingsData)storage.LastSaved;
             Assert.That(saved.MusicVolume, Is.EqualTo(0.25f));
         }

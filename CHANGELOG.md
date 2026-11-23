@@ -1,5 +1,31 @@
 # Changelog
 
+## [3.0.0] - 2026-11-23
+
+Depends on `com.gdf.local-data-storage` 4.0.0, which does not read saves written by 3.x: stored audio settings
+start from defaults after the upgrade.
+
+### Changed
+
+- Depends on `com.gdf.local-data-storage >= 4.0.0`.
+- `MusicService` plays each track on its own pooled source and advances fades on real time.
+- `AudioSettingsService` saves 0.5 s after the last change and on focus loss, quit and `Dispose`; it writes nothing
+  until a setting changes. It is `IDisposable`.
+- `IMusicService.Play` resumes paused music.
+
+### Fixed
+
+- `Stop` during a fade-in stops the music.
+- Bus volume changes apply to tracks that are fading in or out.
+- A new track no longer cuts a track that is still fading out.
+- A non-looping track that has finished plays again on the next `Play`.
+- `Pause` holds a crossfade; `Resume` continues it.
+- `IsPlaying` stays `true` while a track fades out.
+- No calls on destroyed sources after the music root is destroyed.
+- A failed settings write no longer throws from the constructor or setters.
+- Deleting the stored settings returns them to defaults.
+- Cues added in the inspector play at full volume instead of silently.
+
 ## [2.1.0] - 2026-11-17
 
 ### Added

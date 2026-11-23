@@ -1,4 +1,6 @@
 using System;
+using System.Threading;
+using Cysharp.Threading.Tasks;
 using LocalDataStorage;
 using UnityEngine;
 
@@ -9,13 +11,23 @@ namespace Audio.Internal
     /// Stored volumes are linear in the <c>[0, 1]</c> range; <see cref="GetEffectiveVolume"/> applies a
     /// perceptual <c>linear^2</c> curve and the master bus cascade.
     /// </summary>
-    public sealed class AudioSettingsService : IAudioSettingsService
+    /// <remarks>
+    /// A change applies at once and is written once it has settled, so dragging a slider costs one write. A pending
+    /// write is flushed when the application loses focus, quits, or the service is disposed. A failed write keeps the
+    /// change for the session and is logged. A storage reset brings the defaults back.
+    /// </remarks>
+    public sealed class AudioSettingsService : IAudioSettingsService, IDisposable
     {
+        private const int SAVE_DELAY_MILLISECONDS = 500;
+
         private readonly ILocalDataStorage _storage;
         private AudioSettingsData _data;
+        private CancellationTokenSource _pendingSave;
+        private bool _disposed;
 
         /// <inheritdoc />
         public event Action<EAudioBus> VolumeChanged;
+
         /// <inheritdoc />
         public event Action<EAudioBus> MutedChanged;
 
@@ -24,16 +36,12 @@ namespace Audio.Internal
         public AudioSettingsService(ILocalDataStorage storage)
         {
             _storage = storage ?? throw new ArgumentNullException(nameof(storage));
+            _data = _storage.TryLoad(out AudioSettingsData loaded) && loaded != null ? loaded : new AudioSettingsData();
 
-            if (!_storage.TryLoad(out AudioSettingsData loaded) || loaded == null)
-            {
-                _data = new AudioSettingsData();
-                _storage.Save(_data);
-            }
-            else
-            {
-                _data = loaded;
-            }
+            _storage.AllDeleted += OnStorageReset;
+            _storage.DataDeleted += OnDataDeleted;
+            Application.focusChanged += OnFocusChanged;
+            Application.quitting += Flush;
         }
 
         /// <inheritdoc />
@@ -70,8 +78,9 @@ namespace Audio.Internal
                 default:
                     throw new ArgumentOutOfRangeException(nameof(bus), bus, null);
             }
+
             if (!changed) return;
-            _storage.Save(_data);
+            ScheduleSave();
             VolumeChanged?.Invoke(bus);
         }
 
@@ -108,8 +117,9 @@ namespace Audio.Internal
                 default:
                     throw new ArgumentOutOfRangeException(nameof(bus), bus, null);
             }
+
             if (!changed) return;
-            _storage.Save(_data);
+            ScheduleSave();
             MutedChanged?.Invoke(bus);
         }
 
@@ -134,6 +144,7 @@ namespace Audio.Internal
                 default:
                     throw new ArgumentOutOfRangeException(nameof(bus), bus, null);
             }
+
             if (busMuted) return 0f;
             return master * ApplyCurve(busLinear);
         }
@@ -141,28 +152,96 @@ namespace Audio.Internal
         /// <inheritdoc />
         public void ResetToDefaults()
         {
-            AudioSettingsData defaults = new();
-            bool changedMasterVol = !Mathf.Approximately(_data.MasterVolume, defaults.MasterVolume);
-            bool changedMusicVol = !Mathf.Approximately(_data.MusicVolume, defaults.MusicVolume);
-            bool changedSfxVol = !Mathf.Approximately(_data.SfxVolume, defaults.SfxVolume);
-            bool changedMasterMute = _data.MasterMuted != defaults.MasterMuted;
-            bool changedMusicMute = _data.MusicMuted != defaults.MusicMuted;
-            bool changedSfxMute = _data.SfxMuted != defaults.SfxMuted;
-
-            _data = defaults;
-            _storage.Save(_data);
-
-            if (changedMasterVol) VolumeChanged?.Invoke(EAudioBus.Master);
-            if (changedMusicVol) VolumeChanged?.Invoke(EAudioBus.Music);
-            if (changedSfxVol) VolumeChanged?.Invoke(EAudioBus.Sfx);
-            if (changedMasterMute) MutedChanged?.Invoke(EAudioBus.Master);
-            if (changedMusicMute) MutedChanged?.Invoke(EAudioBus.Music);
-            if (changedSfxMute) MutedChanged?.Invoke(EAudioBus.Sfx);
+            Replace(new AudioSettingsData());
+            ScheduleSave();
         }
 
-        private static float ApplyCurve(float linear)
+        /// <summary>Writes a pending change and stops listening to the storage and the application.</summary>
+        public void Dispose()
         {
-            return linear * linear;
+            if (_disposed) return;
+
+            Flush();
+            _disposed = true;
+            _storage.AllDeleted -= OnStorageReset;
+            _storage.DataDeleted -= OnDataDeleted;
+            Application.focusChanged -= OnFocusChanged;
+            Application.quitting -= Flush;
         }
+
+        private void Replace(AudioSettingsData next)
+        {
+            AudioSettingsData previous = _data;
+            _data = next;
+
+            if (!Mathf.Approximately(previous.MasterVolume, next.MasterVolume)) VolumeChanged?.Invoke(EAudioBus.Master);
+            if (!Mathf.Approximately(previous.MusicVolume, next.MusicVolume)) VolumeChanged?.Invoke(EAudioBus.Music);
+            if (!Mathf.Approximately(previous.SfxVolume, next.SfxVolume)) VolumeChanged?.Invoke(EAudioBus.Sfx);
+            if (previous.MasterMuted != next.MasterMuted) MutedChanged?.Invoke(EAudioBus.Master);
+            if (previous.MusicMuted != next.MusicMuted) MutedChanged?.Invoke(EAudioBus.Music);
+            if (previous.SfxMuted != next.SfxMuted) MutedChanged?.Invoke(EAudioBus.Sfx);
+        }
+
+        private void ScheduleSave()
+        {
+            if (_disposed) return;
+
+            CancelPendingSave();
+            _pendingSave = new CancellationTokenSource();
+            SaveLaterAsync(_pendingSave.Token).Forget();
+        }
+
+        private async UniTaskVoid SaveLaterAsync(CancellationToken token)
+        {
+            bool cancelled = await UniTask.Delay(SAVE_DELAY_MILLISECONDS, DelayType.Realtime, PlayerLoopTiming.Update, token)
+                .SuppressCancellationThrow();
+            if (!cancelled)
+                Flush();
+        }
+
+        private void Flush()
+        {
+            if (_disposed || _pendingSave == null) return;
+
+            CancelPendingSave();
+            try
+            {
+                _storage.Save(_data);
+            }
+            catch (Exception exception)
+            {
+                // The setting still applies for this session; the next change or flush tries again.
+                Debug.LogError($"[GDF.Audio] Could not save audio settings: {exception.Message}");
+            }
+        }
+
+        private void CancelPendingSave()
+        {
+            if (_pendingSave == null) return;
+
+            _pendingSave.Cancel();
+            _pendingSave.Dispose();
+            _pendingSave = null;
+        }
+
+        private void OnFocusChanged(bool focused)
+        {
+            if (!focused)
+                Flush();
+        }
+
+        private void OnStorageReset()
+        {
+            CancelPendingSave();
+            Replace(new AudioSettingsData());
+        }
+
+        private void OnDataDeleted(Type type)
+        {
+            if (type == typeof(AudioSettingsData))
+                OnStorageReset();
+        }
+
+        private static float ApplyCurve(float linear) => linear * linear;
     }
 }

@@ -1,0 +1,24 @@
+{
+    "name": "GDF.Audio.Tests.PlayMode",
+    "rootNamespace": "",
+    "references": [
+        "GDF.Audio",
+        "GDF.LocalDataStorage",
+        "UniTask"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS",
+        "GDF_PACKAGE_TEST_HOST"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false,
+    "optionalUnityReferences": [
+        "TestAssemblies"
+    ]
+}

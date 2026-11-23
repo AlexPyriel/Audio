@@ -11,7 +11,8 @@ Assembly name: `GDF.Audio`
 - Cue-driven playback: pass a resolved `SfxCue` or `MusicCue` value and play. Catalog ownership and clip resolution stay in the host project.
 - `SfxCue` supports clip variations, pitch randomization, mixer group routing, cooldown, max-voices, priority, spatial blend, and looping.
 - `MusicCue` supports per-cue mixer group, symmetric fade-in/out, and loop control for background tracks or one-shot stingers.
-- 2-source music crossfade orchestrated with `UniTask`.
+- Music crossfade where every track plays on its own pooled source, so a new track never cuts one that is still fading out.
+- Music fades run on real time: they continue under `Time.timeScale = 0` and stay paused with `IMusicService.Pause()`.
 - World-positional SFX via `Play(cue, Vector3)` overload.
 - Looped SFX with explicit `Stop(SfxCue)` and `StopAll()` control.
 - Per-cue `IgnoreListenerPause`: under `AudioListener.pause`, gameplay SFX freeze while music and flagged UI SFX keep playing.
@@ -23,7 +24,7 @@ Assembly name: `GDF.Audio`
 ## Requirements
 
 - Unity `6000.0+`
-- `com.gdf.local-data-storage` `3.0.0+`
+- `com.gdf.local-data-storage` `4.0.0+`
 - `com.cysharp.unitask`
 - `jp.hadashikick.vcontainer` is required only when using the bundled installer.
 
@@ -32,7 +33,7 @@ Assembly name: `GDF.Audio`
 Add this dependency to `Packages/manifest.json`:
 
 ```json
-"com.gdf.audio": "https://github.com/AlexPyriel/Audio.git#v2.1.0"
+"com.gdf.audio": "https://github.com/AlexPyriel/Audio.git#v3.0.0"
 ```
 
 For development tracking (not recommended for production), use `#main` instead of a tag.
@@ -40,7 +41,7 @@ For development tracking (not recommended for production), use `#main` instead o
 You can also install it from Unity Package Manager:
 
 - `Window -> Package Manager -> + -> Add package from git URL...`
-- `https://github.com/AlexPyriel/Audio.git#v2.1.0`
+- `https://github.com/AlexPyriel/Audio.git#v3.0.0`
 
 ## Usage
 
@@ -206,8 +207,11 @@ _settings.VolumeChanged += bus => Debug.Log($"{bus} volume changed to {_settings
 _settings.MutedChanged += bus => Debug.Log($"{bus} muted: {_settings.IsMuted(bus)}");
 ```
 
-Changes are auto-saved on every mutation. SFX and music services subscribe to settings
-events internally and update the volume of active sources live without restart.
+Changes are saved 0.5 s after the last one, so dragging a slider writes once, and also when the application loses
+focus, quits, or the service is disposed. A failed write is logged and never breaks the game; the settings stay in
+memory. Nothing is written until the player changes a setting. Deleting the stored data (`DeleteAll` or deleting the
+settings type) returns the settings to defaults and raises the change events. SFX and music services subscribe to
+settings events internally and update the volume of active sources live without restart.
 
 ### How pooling works
 
@@ -217,10 +221,24 @@ the pool; non-looping cues return to the pool the next time `Play` is called and
 has finished. Looping cues stay active until `Stop(cue)` or `StopAll()` releases them. The
 pool grows on demand if peak demand exceeds the initial capacity and never shrinks.
 
-`IMusicService` allocates two `AudioSource` children under `[GDF.Audio] MusicRoot` for
-crossfade between the active and the next cue.
+`IMusicService` plays each track on its own `AudioSource` under `[GDF.Audio] MusicRoot`. A source returns to a
+small pool when its track has faded out or a non-looping track has finished. `IsPlaying` stays `true` while any track
+is audible, including one that is fading out after `Stop`.
+
+### Cues added in the inspector
+
+Unity creates a list element added in the inspector with every field zeroed. On load such a cue gets the defaults:
+an `SfxCue` with a pitch range of `(0, 0)` gets volume `1`, pitch `(1, 1)` and priority `128`; a `MusicCue` with
+volume `0` gets volume `1`, looping and `IgnoreListenerPause`. To silence music, stop it rather than setting volume
+`0` on the cue.
 
 Both root GameObjects are destroyed when the service is disposed by the DI container.
+
+## Tests
+
+EditMode tests run in any project that lists the package in `testables`. Play Mode tests (music fades, pause,
+listener pause) compile only with the `GDF_PACKAGE_TEST_HOST` scripting define, in a dedicated test project: in a game
+project the root lifetime scope would start the whole game in Play Mode.
 
 ## Assembly Definition Notes
 
