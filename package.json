@@ -8,7 +8,8 @@
     "name": "GDF"
   },
   "dependencies": {
-    "com.gdf.local-data-storage": "https://github.com/AlexPyriel/LocalDataStorage.git#v4.0.0"
+    "com.cysharp.unitask": "2.5.0",
+    "com.gdf.local-data-storage": "4.0.0"
   },
   "keywords": [
     "audio",
