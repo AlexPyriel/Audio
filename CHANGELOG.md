@@ -1,6 +1,6 @@
 # Changelog
 
-## [3.0.0] - 2026-11-23
+## [3.0.0] - 2026-11-29
 
 Depends on `com.gdf.local-data-storage` 4.0.0, which does not read saves written by 3.x: stored audio settings
 start from defaults after the upgrade.
