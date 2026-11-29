@@ -1,4 +1,4 @@
-namespace Audio
+namespace GDF.Audio
 {
     /// <summary>
     /// Identifies an audio bus exposed by the settings service. The master bus volume and mute state

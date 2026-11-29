@@ -1,9 +1,9 @@
-using Audio.Internal;
+using GDF.Audio.Internal;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
 
-namespace Audio.Tests.EditMode
+namespace GDF.Audio.Tests.EditMode
 {
     /// <summary>
     /// Smoke tests for <see cref="SfxService"/> covering construction, invalid input handling, and disposal.

@@ -1,8 +1,8 @@
-using Audio.Internal;
+using GDF.Audio.Internal;
 using NUnit.Framework;
 using UnityEngine;
 
-namespace Audio.Tests.EditMode
+namespace GDF.Audio.Tests.EditMode
 {
     /// <summary>
     /// Verifies that <see cref="SfxService"/> and <see cref="MusicService"/> copy the cue's

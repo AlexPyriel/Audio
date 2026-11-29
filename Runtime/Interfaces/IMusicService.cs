@@ -1,6 +1,6 @@
 using System;
 
-namespace Audio
+namespace GDF.Audio
 {
     /// <summary>
     /// Plays resolved music cues with crossfade transitions, looping support for background tracks,

@@ -1,7 +1,7 @@
 using System;
 using UnityEngine;
 
-namespace Audio
+namespace GDF.Audio
 {
     /// <summary>
     /// Plays resolved sound effect cues. Catalog ownership and clip resolution stay in the host project;

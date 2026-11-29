@@ -1,6 +1,6 @@
 {
   "name": "com.gdf.audio",
-  "version": "3.0.0",
+  "version": "4.0.0",
   "displayName": "GDF Audio",
   "description": "Cue-based audio service for Unity: SFX pooling, music crossfade, persisted audio settings, and ConfigRepository-backed catalogs.",
   "unity": "6000.0",
@@ -9,7 +9,7 @@
   },
   "dependencies": {
     "com.cysharp.unitask": "2.5.0",
-    "com.gdf.local-data-storage": "4.0.0"
+    "com.gdf.local-data-storage": "5.0.0"
   },
   "keywords": [
     "audio",

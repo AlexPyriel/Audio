@@ -2,7 +2,7 @@ using System;
 using UnityEngine;
 using UnityEngine.Audio;
 
-namespace Audio
+namespace GDF.Audio
 {
     /// <summary>
     /// Resolved sound effect cue passed to <c>ISfxService</c> for playback.

@@ -2,9 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using Cysharp.Threading.Tasks;
-using LocalDataStorage;
+using GDF.LocalDataStorage;
 
-namespace Audio.Tests.PlayMode
+namespace GDF.Audio.Tests.PlayMode
 {
     /// <summary>Volatile <see cref="ILocalDataStorage"/> for play mode tests: nothing touches disk or PlayerPrefs.</summary>
     internal sealed class PlayModeLocalDataStorage : ILocalDataStorage

@@ -2,9 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using Cysharp.Threading.Tasks;
-using LocalDataStorage;
+using GDF.LocalDataStorage;
 
-namespace Audio.Tests.EditMode
+namespace GDF.Audio.Tests.EditMode
 {
     /// <summary>
     /// In-memory <see cref="ILocalDataStorage"/> fake for EditMode tests. Keeps a per-(type, slot)

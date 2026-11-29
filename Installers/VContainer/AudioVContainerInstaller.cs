@@ -1,8 +1,8 @@
-using Audio.Internal;
+using GDF.Audio.Internal;
 using VContainer;
 using VContainer.Unity;
 
-namespace Audio.Installers.VContainer
+namespace GDF.Audio.Installers.VContainer
 {
     /// <summary>
     /// Registers GDF Audio package services in a VContainer container.

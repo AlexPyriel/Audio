@@ -35,8 +35,8 @@ numbers from a package's own `dependencies`, so it cannot fetch git-hosted ones 
 already has:
 
 ```json
-"com.gdf.audio": "https://github.com/AlexPyriel/Audio.git#v3.0.0",
-"com.gdf.local-data-storage": "https://github.com/AlexPyriel/LocalDataStorage.git#v4.0.0",
+"com.gdf.audio": "https://github.com/AlexPyriel/Audio.git#v4.0.0",
+"com.gdf.local-data-storage": "https://github.com/AlexPyriel/LocalDataStorage.git#v5.0.0",
 "com.cysharp.unitask": "https://github.com/Cysharp/UniTask.git?path=src/UniTask/Assets/Plugins/UniTask#2.5.11"
 ```
 
@@ -45,7 +45,7 @@ For development tracking (not recommended for production), use `#main` instead o
 You can also install it from Unity Package Manager:
 
 - `Window -> Package Manager -> + -> Add package from git URL...`
-- `https://github.com/AlexPyriel/Audio.git#v3.0.0`
+- `https://github.com/AlexPyriel/Audio.git#v4.0.0`
 
 ## Usage
 
@@ -56,8 +56,8 @@ Install the package once at the composition root. The audio settings service dep
 same scope.
 
 ```csharp
-using Audio.Installers.VContainer;
-using LocalDataStorage.Installers.VContainer;
+using GDF.Audio.Installers.VContainer;
+using GDF.LocalDataStorage.Installers.VContainer;
 using VContainer;
 using VContainer.Unity;
 
@@ -76,7 +76,7 @@ Other containers bind the public types directly; see [Using with Zenject / Refle
 ### 2. Inject the services
 
 ```csharp
-using Audio;
+using GDF.Audio;
 
 public sealed class GameplayPresenter
 {
@@ -101,7 +101,7 @@ asset, a `ScriptableObject` catalog, an Addressables-backed resolver, hardcoded 
 or anywhere else that fits the host project.
 
 ```csharp
-using Audio;
+using GDF.Audio;
 using UnityEngine;
 
 public static class GameSfx
@@ -272,7 +272,7 @@ The package ships only a VContainer installer. Other containers bind the public 
 Zenject (`MonoInstaller` or `Installer`):
 
 ```csharp
-using Audio.Internal;
+using GDF.Audio.Internal;
 
 Container.Bind<IAudioSettingsService>().To<AudioSettingsService>().AsSingle();
 Container.Bind<ISfxService>().To<SfxService>().AsSingle();
@@ -282,7 +282,7 @@ Container.Bind<IMusicService>().To<MusicService>().AsSingle();
 Reflex (`IInstaller`):
 
 ```csharp
-using Audio.Internal;
+using GDF.Audio.Internal;
 
 builder.AddSingleton(typeof(AudioSettingsService), typeof(IAudioSettingsService));
 builder.AddSingleton(typeof(SfxService), typeof(ISfxService));

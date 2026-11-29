@@ -2,7 +2,7 @@ using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
 
-namespace Audio.Tests.EditMode
+namespace GDF.Audio.Tests.EditMode
 {
     /// <summary>A cue added to a list in the inspector must be audible, and a configured cue must keep its values.</summary>
     public sealed class CueInspectorDefaultsTests

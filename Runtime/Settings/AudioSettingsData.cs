@@ -1,7 +1,7 @@
 using System;
-using LocalDataStorage;
+using GDF.LocalDataStorage;
 
-namespace Audio
+namespace GDF.Audio
 {
     /// <summary>
     /// Persisted audio settings payload stored through <see cref="ILocalDataStorage"/>.

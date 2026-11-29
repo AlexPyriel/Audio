@@ -1,11 +1,11 @@
 using System.Collections;
 using System.Linq;
-using Audio.Internal;
+using GDF.Audio.Internal;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
 
-namespace Audio.Tests.PlayMode
+namespace GDF.Audio.Tests.PlayMode
 {
     /// <summary>Music behaviour on real audio sources and real frames.</summary>
     public sealed class MusicServicePlayModeTests

@@ -1,11 +1,11 @@
 using System.Collections;
 using System.Linq;
-using Audio.Internal;
+using GDF.Audio.Internal;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
 
-namespace Audio.Tests.PlayMode
+namespace GDF.Audio.Tests.PlayMode
 {
     /// <summary>Audit suspicion: a sound played in the frame the listener unpauses recycles gameplay sounds still frozen.</summary>
     public sealed class SfxListenerPausePlayModeTests

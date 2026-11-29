@@ -2,7 +2,7 @@ using System;
 using UnityEngine;
 using UnityEngine.Audio;
 
-namespace Audio
+namespace GDF.Audio
 {
     /// <summary>
     /// Resolved music cue passed to <c>IMusicService</c> for playback.

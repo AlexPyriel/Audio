@@ -5,7 +5,7 @@ using Cysharp.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.Scripting;
 
-namespace Audio.Internal
+namespace GDF.Audio.Internal
 {
     /// <summary>
     /// Default <see cref="IMusicService"/> implementation. Each track plays on its own pooled

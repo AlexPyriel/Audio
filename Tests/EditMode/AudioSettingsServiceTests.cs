@@ -1,8 +1,8 @@
 using System;
-using Audio.Internal;
+using GDF.Audio.Internal;
 using NUnit.Framework;
 
-namespace Audio.Tests.EditMode
+namespace GDF.Audio.Tests.EditMode
 {
     /// <summary>
     /// Behavior tests for <see cref="AudioSettingsService"/>.

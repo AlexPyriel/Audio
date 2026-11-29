@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace Audio.Internal
+namespace GDF.Audio.Internal
 {
     /// <summary>
     /// One sounding music track: its source, its cue and a fade envelope in <c>[0, 1]</c>. The audible volume is

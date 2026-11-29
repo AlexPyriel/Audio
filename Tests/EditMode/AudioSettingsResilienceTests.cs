@@ -1,10 +1,10 @@
 using System.Collections;
-using Audio.Internal;
+using GDF.Audio.Internal;
 using Cysharp.Threading.Tasks;
 using NUnit.Framework;
 using UnityEngine.TestTools;
 
-namespace Audio.Tests.EditMode
+namespace GDF.Audio.Tests.EditMode
 {
     /// <summary>Settings survive storage failures, do not write on every slider step, and honour a storage reset.</summary>
     public sealed class AudioSettingsResilienceTests

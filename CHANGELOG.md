@@ -1,5 +1,15 @@
 # Changelog
 
+## [4.0.0] - Unreleased
+
+### Changed (breaking)
+
+- Namespaces carry the `GDF.` prefix: `Audio` → `GDF.Audio` (with `.Internal` and `.Installers.VContainer`). Replace
+  `using Audio;` with `using GDF.Audio;`. Assembly names do not change.
+- Requires `com.gdf.local-data-storage` 5.0.0.
+- Audio settings saved by earlier versions are not read: the save key follows the type's full name. Players start with
+  the default volumes.
+
 ## [3.0.0] - 2026-11-29
 
 Depends on `com.gdf.local-data-storage` 4.0.0, which does not read saves written by 3.x: stored audio settings

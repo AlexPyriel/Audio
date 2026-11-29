@@ -1,11 +1,11 @@
 using System;
 using System.Threading;
 using Cysharp.Threading.Tasks;
-using LocalDataStorage;
+using GDF.LocalDataStorage;
 using UnityEngine;
 using UnityEngine.Scripting;
 
-namespace Audio.Internal
+namespace GDF.Audio.Internal
 {
     /// <summary>
     /// Default <see cref="IAudioSettingsService"/> implementation backed by <see cref="ILocalDataStorage"/>.

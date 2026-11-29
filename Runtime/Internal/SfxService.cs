@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Scripting;
 
-namespace Audio.Internal
+namespace GDF.Audio.Internal
 {
     /// <summary>
     /// Default <see cref="ISfxService"/> implementation. Owns a pool of pre-allocated
