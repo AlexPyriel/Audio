@@ -25,6 +25,8 @@ start from defaults after the upgrade.
 - A failed settings write no longer throws from the constructor or setters.
 - Deleting the stored settings returns them to defaults.
 - Cues added in the inspector play at full volume instead of silently.
+- The services start under Medium and High managed code stripping: their constructors are marked `[Preserve]`,
+  so VContainer can still create them after the Unity linker runs.
 
 ## [2.1.0] - 2026-11-17
 

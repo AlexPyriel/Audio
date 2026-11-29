@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Scripting;
 
 namespace Audio.Internal
 {
@@ -27,6 +28,7 @@ namespace Audio.Internal
 
         /// <summary>Creates the pooled SFX player; source volumes follow <paramref name="settings"/> live.</summary>
         /// <param name="settings">Bus volumes and mute flags.</param>
+        [Preserve]
         public SfxService(IAudioSettingsService settings)
         {
             _settings = settings ?? throw new ArgumentNullException(nameof(settings));

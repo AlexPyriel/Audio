@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using UnityEngine;
+using UnityEngine.Scripting;
 
 namespace Audio.Internal
 {
@@ -40,6 +41,7 @@ namespace Audio.Internal
 
         /// <summary>Creates the music player; its volume follows <paramref name="settings"/> live.</summary>
         /// <param name="settings">Bus volumes and mute flags.</param>
+        [Preserve]
         public MusicService(IAudioSettingsService settings)
         {
             _settings = settings ?? throw new ArgumentNullException(nameof(settings));

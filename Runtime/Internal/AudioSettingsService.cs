@@ -3,6 +3,7 @@ using System.Threading;
 using Cysharp.Threading.Tasks;
 using LocalDataStorage;
 using UnityEngine;
+using UnityEngine.Scripting;
 
 namespace Audio.Internal
 {
@@ -33,6 +34,7 @@ namespace Audio.Internal
 
         /// <summary>Creates the settings service; volumes and mute flags persist through <paramref name="storage"/>.</summary>
         /// <param name="storage">Storage that holds <see cref="AudioSettingsData"/>.</param>
+        [Preserve]
         public AudioSettingsService(ILocalDataStorage storage)
         {
             _storage = storage ?? throw new ArgumentNullException(nameof(storage));
