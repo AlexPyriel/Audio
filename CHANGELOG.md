@@ -2,6 +2,9 @@
 
 ## [4.0.0] - 2026-11-30
 
+Breaking release: the namespace becomes `GDF.Audio`, the package requires `com.gdf.local-data-storage` 5.0.0, and stored
+audio settings start from the defaults.
+
 ### Changed (breaking)
 
 - Namespaces carry the `GDF.` prefix: `Audio` → `GDF.Audio` (with `.Internal` and `.Installers.VContainer`). Replace
