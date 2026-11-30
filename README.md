@@ -35,8 +35,8 @@ numbers from a package's own `dependencies`, so it cannot fetch git-hosted ones 
 already has:
 
 ```json
-"com.gdf.audio": "https://github.com/AlexPyriel/Audio.git#v4.0.0",
-"com.gdf.local-data-storage": "https://github.com/AlexPyriel/LocalDataStorage.git#v5.0.0",
+"com.gdf.audio": "https://github.com/AlexPyriel/Audio.git#v4.0.1",
+"com.gdf.local-data-storage": "https://github.com/AlexPyriel/LocalDataStorage.git#v5.0.1",
 "com.cysharp.unitask": "https://github.com/Cysharp/UniTask.git?path=src/UniTask/Assets/Plugins/UniTask#2.5.11"
 ```
 
@@ -45,7 +45,7 @@ For development tracking (not recommended for production), use `#main` instead o
 You can also install it from Unity Package Manager:
 
 - `Window -> Package Manager -> + -> Add package from git URL...`
-- `https://github.com/AlexPyriel/Audio.git#v4.0.0`
+- `https://github.com/AlexPyriel/Audio.git#v4.0.1`
 
 ## Usage
 
