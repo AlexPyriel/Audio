@@ -1,27 +1,26 @@
 using System;
 using System.Threading;
 using Cysharp.Threading.Tasks;
-using GDF.LocalDataStorage;
 using UnityEngine;
 using UnityEngine.Scripting;
 
 namespace GDF.Audio.Internal
 {
     /// <summary>
-    /// Default <see cref="IAudioSettingsService"/> implementation backed by <see cref="ILocalDataStorage"/>.
+    /// Default <see cref="IAudioSettingsService"/> implementation; the settings live in an <see cref="IAudioSettingsStore"/>.
     /// Stored volumes are linear in the <c>[0, 1]</c> range; <see cref="GetEffectiveVolume"/> applies a
     /// perceptual <c>linear^2</c> curve and the master bus cascade.
     /// </summary>
     /// <remarks>
     /// A change applies at once and is written once it has settled, so dragging a slider costs one write. A pending
     /// write is flushed when the application loses focus, quits, or the service is disposed. A failed write keeps the
-    /// change for the session and is logged. A storage reset brings the defaults back.
+    /// change for the session and is logged. Clearing the store brings the defaults back.
     /// </remarks>
     public sealed class AudioSettingsService : IAudioSettingsService, IDisposable
     {
         private const int SAVE_DELAY_MILLISECONDS = 500;
 
-        private readonly ILocalDataStorage _storage;
+        private readonly IAudioSettingsStore _store;
         private AudioSettingsData _data;
         private CancellationTokenSource _pendingSave;
         private bool _disposed;
@@ -32,16 +31,15 @@ namespace GDF.Audio.Internal
         /// <inheritdoc />
         public event Action<EAudioBus> MutedChanged;
 
-        /// <summary>Creates the settings service; volumes and mute flags persist through <paramref name="storage"/>.</summary>
-        /// <param name="storage">Storage that holds <see cref="AudioSettingsData"/>.</param>
+        /// <summary>Creates the settings service; volumes and mute flags persist through <paramref name="store"/>.</summary>
+        /// <param name="store">Where the settings are kept; <see cref="LocalDataAudioSettingsStore"/> by default.</param>
         [Preserve]
-        public AudioSettingsService(ILocalDataStorage storage)
+        public AudioSettingsService(IAudioSettingsStore store)
         {
-            _storage = storage ?? throw new ArgumentNullException(nameof(storage));
-            _data = _storage.TryLoad(out AudioSettingsData loaded) && loaded != null ? loaded : new AudioSettingsData();
+            _store = store ?? throw new ArgumentNullException(nameof(store));
+            _data = _store.TryLoad(out AudioSettingsData loaded) && loaded != null ? loaded : new AudioSettingsData();
 
-            _storage.AllDeleted += OnStorageReset;
-            _storage.DataDeleted += OnDataDeleted;
+            _store.Cleared += OnStorageReset;
             Application.focusChanged += OnFocusChanged;
             Application.quitting += Flush;
         }
@@ -165,8 +163,7 @@ namespace GDF.Audio.Internal
 
             Flush();
             _disposed = true;
-            _storage.AllDeleted -= OnStorageReset;
-            _storage.DataDeleted -= OnDataDeleted;
+            _store.Cleared -= OnStorageReset;
             Application.focusChanged -= OnFocusChanged;
             Application.quitting -= Flush;
         }
@@ -208,7 +205,7 @@ namespace GDF.Audio.Internal
             CancelPendingSave();
             try
             {
-                _storage.Save(_data);
+                _store.Save(_data);
             }
             catch (Exception exception)
             {
@@ -236,12 +233,6 @@ namespace GDF.Audio.Internal
         {
             CancelPendingSave();
             Replace(new AudioSettingsData());
-        }
-
-        private void OnDataDeleted(Type type)
-        {
-            if (type == typeof(AudioSettingsData))
-                OnStorageReset();
         }
 
         private static float ApplyCurve(float linear) => linear * linear;

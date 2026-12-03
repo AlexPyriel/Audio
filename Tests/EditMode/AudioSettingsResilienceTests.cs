@@ -19,7 +19,7 @@ namespace GDF.Audio.Tests.EditMode
             LogAssert.ignoreFailingMessages = true;
 
             AudioSettingsService service = null;
-            Assert.DoesNotThrow(() => service = new AudioSettingsService(storage));
+            Assert.DoesNotThrow(() => service = new AudioSettingsService(new LocalDataAudioSettingsStore(storage)));
             Assert.AreEqual(1f, service.GetVolume(EAudioBus.Music));
             service.Dispose();
         }
@@ -28,7 +28,7 @@ namespace GDF.Audio.Tests.EditMode
         public void SetVolume_StorageCannotWrite_KeepsVolumeForSession()
         {
             InMemoryLocalDataStorage storage = new();
-            AudioSettingsService service = new(storage);
+            AudioSettingsService service = new(new LocalDataAudioSettingsStore(storage));
             storage.FailSaves = true;
             LogAssert.ignoreFailingMessages = true;
 
@@ -43,7 +43,7 @@ namespace GDF.Audio.Tests.EditMode
         public IEnumerator SliderDrag_WritesOnceAfterSettling() => UniTask.ToCoroutine(async () =>
         {
             InMemoryLocalDataStorage storage = new();
-            AudioSettingsService service = new(storage);
+            AudioSettingsService service = new(new LocalDataAudioSettingsStore(storage));
             int before = storage.SaveCount;
 
             for (int i = 1; i <= SLIDER_STEPS; i++)
@@ -60,7 +60,7 @@ namespace GDF.Audio.Tests.EditMode
         public void StorageReset_DropsOldSettings()
         {
             InMemoryLocalDataStorage storage = new();
-            AudioSettingsService service = new(storage);
+            AudioSettingsService service = new(new LocalDataAudioSettingsStore(storage));
             service.SetVolume(EAudioBus.Master, 0.2f);
             bool masterChanged = false;
             service.VolumeChanged += bus => masterChanged |= bus == EAudioBus.Master;

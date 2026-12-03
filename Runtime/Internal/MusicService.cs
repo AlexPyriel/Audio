@@ -39,6 +39,9 @@ namespace GDF.Audio.Internal
         /// <inheritdoc />
         public event Action CurrentChanged;
 
+        /// <inheritdoc />
+        public event Action<MusicCue> TrackFinished;
+
         /// <summary>Creates the music player; its volume follows <paramref name="settings"/> live.</summary>
         /// <param name="settings">Bus volumes and mute flags.</param>
         [Preserve]
@@ -55,7 +58,7 @@ namespace GDF.Audio.Internal
         }
 
         /// <inheritdoc />
-        public void Play(MusicCue cue)
+        public void Play(MusicCue cue, bool restart = false)
         {
             if (!IsAlive()) return;
             if (cue == null)
@@ -72,7 +75,7 @@ namespace GDF.Audio.Internal
             // Playing is resuming: a track left paused under a new one would never finish its fade.
             Resume();
 
-            if (_current != null && ReferenceEquals(_current.Cue, cue)) return;
+            if (!restart && _current != null && ReferenceEquals(_current.Cue, cue)) return;
 
             if (_current != null)
                 Leave(_current, _current.Cue.FadeOutSeconds);
@@ -163,6 +166,7 @@ namespace GDF.Audio.Internal
         private void Advance(float deltaSeconds)
         {
             bool currentEnded = false;
+            MusicCue finishedCue = null;
 
             for (int i = _voices.Count - 1; i >= 0; i--)
             {
@@ -190,13 +194,19 @@ namespace GDF.Audio.Internal
 
                 Release(voice);
                 _voices.RemoveAt(i);
-                currentEnded |= voice == _current;
+                if (voice != _current) continue;
+
+                currentEnded = true;
+                if (finished && !voice.Leaving)
+                    finishedCue = voice.Cue;
             }
 
             if (!currentEnded) return;
 
             _current = null;
             CurrentChanged?.Invoke();
+            if (finishedCue != null)
+                TrackFinished?.Invoke(finishedCue);
         }
 
         private void Leave(MusicVoice voice, float fadeSeconds)

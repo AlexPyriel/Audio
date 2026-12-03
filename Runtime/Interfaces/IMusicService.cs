@@ -26,12 +26,21 @@ namespace GDF.Audio
         public event Action CurrentChanged;
 
         /// <summary>
+        /// Raised when the current track ends by itself: a cue that does not loop played to its end. Not raised for
+        /// <see cref="Stop"/> or when another track replaces it. A game's playlist starts the next track here.
+        /// </summary>
+        public event Action<MusicCue> TrackFinished;
+
+        /// <summary>
         /// Plays the cue, crossfading from the currently active cue using its fade settings.
-        /// Passing the cue that is already <see cref="Current"/> is a no-op; call <see cref="Stop"/>
-        /// first to force a restart.
+        /// Passing the cue that is already <see cref="Current"/> is a no-op unless <paramref name="restart"/> is set.
         /// </summary>
         /// <param name="cue">Resolved cue value to play.</param>
-        public void Play(MusicCue cue);
+        /// <param name="restart">
+        /// When <paramref name="cue"/> is already <see cref="Current"/>, start it again from the beginning, crossfading
+        /// from the running copy; a playlist of one track follows itself this way.
+        /// </param>
+        public void Play(MusicCue cue, bool restart = false);
 
         /// <summary>
         /// Stops the active music with the cue's fade-out duration. Pass <paramref name="fadeOverrideSeconds"/>

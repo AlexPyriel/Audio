@@ -27,7 +27,7 @@ namespace GDF.Audio.Tests.PlayMode
             _listener = new GameObject("gdf-test-listener", typeof(AudioListener));
             _longClip = AudioClip.Create("gdf-test-long", SAMPLE_RATE * 5, 1, SAMPLE_RATE, false);
             _shortClip = AudioClip.Create("gdf-test-short", SAMPLE_RATE / 5, 1, SAMPLE_RATE, false);
-            _settings = new AudioSettingsService(new PlayModeLocalDataStorage());
+            _settings = new AudioSettingsService(new LocalDataAudioSettingsStore(new PlayModeLocalDataStorage()));
             _music = new MusicService(_settings);
         }
 
@@ -179,6 +179,36 @@ namespace GDF.Audio.Tests.PlayMode
             });
             yield return new WaitForSecondsRealtime(FADE);
             LogAssert.NoUnexpectedReceived();
+        }
+
+        [UnityTest]
+        public IEnumerator TrackFinished_RaisedWhenATrackEndsByItself()
+        {
+            MusicCue track = Cue(_shortClip, loop: false);
+            MusicCue finished = null;
+            _music.TrackFinished += cue => finished = cue;
+
+            _music.Play(track);
+            yield return new WaitForSecondsRealtime(_shortClip.length + 0.4f);
+
+            Assert.AreSame(track, finished);
+            Assert.IsNull(_music.Current);
+        }
+
+        [UnityTest]
+        public IEnumerator TrackFinished_NotRaisedForStopOrReplacement()
+        {
+            int finished = 0;
+            _music.TrackFinished += _ => finished++;
+
+            _music.Play(Cue(_longClip, loop: false));
+            yield return null;
+            _music.Play(Cue(_shortClip, loop: false));
+            yield return null;
+            _music.Stop(0f);
+            yield return new WaitForSecondsRealtime(_shortClip.length + 0.4f);
+
+            Assert.AreEqual(0, finished);
         }
 
         private static MusicCue Cue(AudioClip clip, float fadeIn = 0f, float fadeOut = 0f, bool loop = true) =>

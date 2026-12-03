@@ -17,7 +17,7 @@ namespace GDF.Audio.Tests.PlayMode
         {
             AudioClip clip = AudioClip.Create("gdf-test-sfx", 44100 * 3, 1, 44100, false);
             GameObject listener = new("gdf-test-listener", typeof(AudioListener));
-            SfxService sfx = new(new AudioSettingsService(new PlayModeLocalDataStorage()));
+            SfxService sfx = new(new AudioSettingsService(new LocalDataAudioSettingsStore(new PlayModeLocalDataStorage())));
             try
             {
                 sfx.Play(new SfxCue { Clips = new[] { clip }, IgnoreListenerPause = false });

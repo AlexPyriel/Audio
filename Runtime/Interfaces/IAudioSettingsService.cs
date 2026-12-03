@@ -3,8 +3,8 @@ using System;
 namespace GDF.Audio
 {
     /// <summary>
-    /// Stores and exposes per-bus audio settings (volume and mute) persisted through
-    /// <see cref="GDF.LocalDataStorage.ILocalDataStorage"/>. Settings are auto-saved on every mutation.
+    /// Stores and exposes per-bus audio settings (volume and mute) persisted through an <see cref="IAudioSettingsStore"/>
+    /// (<c>ILocalDataStorage</c> by default). Settings are auto-saved on every mutation.
     /// </summary>
     /// <remarks>
     /// Volumes are stored as linear values in the <c>[0, 1]</c> range. The master bus volume and mute state

@@ -20,7 +20,7 @@ namespace GDF.Audio.Tests.EditMode
         [Test]
         public void Constructor_ValidSettings_DoesNotThrow()
         {
-            AudioSettingsService settings = new AudioSettingsService(new InMemoryLocalDataStorage());
+            AudioSettingsService settings = new AudioSettingsService(new LocalDataAudioSettingsStore(new InMemoryLocalDataStorage()));
             SfxService sfx = new SfxService(settings);
             sfx.Dispose();
         }
@@ -28,7 +28,7 @@ namespace GDF.Audio.Tests.EditMode
         [Test]
         public void Play_NullCue_LogsWarning()
         {
-            AudioSettingsService settings = new AudioSettingsService(new InMemoryLocalDataStorage());
+            AudioSettingsService settings = new AudioSettingsService(new LocalDataAudioSettingsStore(new InMemoryLocalDataStorage()));
             SfxService sfx = new SfxService(settings);
             try
             {
@@ -44,7 +44,7 @@ namespace GDF.Audio.Tests.EditMode
         [Test]
         public void Play_CueWithNullClips_LogsWarning()
         {
-            AudioSettingsService settings = new AudioSettingsService(new InMemoryLocalDataStorage());
+            AudioSettingsService settings = new AudioSettingsService(new LocalDataAudioSettingsStore(new InMemoryLocalDataStorage()));
             SfxService sfx = new SfxService(settings);
             try
             {
@@ -61,7 +61,7 @@ namespace GDF.Audio.Tests.EditMode
         [Test]
         public void Play_CueWithEmptyClips_LogsWarning()
         {
-            AudioSettingsService settings = new AudioSettingsService(new InMemoryLocalDataStorage());
+            AudioSettingsService settings = new AudioSettingsService(new LocalDataAudioSettingsStore(new InMemoryLocalDataStorage()));
             SfxService sfx = new SfxService(settings);
             try
             {
@@ -78,7 +78,7 @@ namespace GDF.Audio.Tests.EditMode
         [Test]
         public void Stop_NullCue_DoesNotThrow()
         {
-            AudioSettingsService settings = new AudioSettingsService(new InMemoryLocalDataStorage());
+            AudioSettingsService settings = new AudioSettingsService(new LocalDataAudioSettingsStore(new InMemoryLocalDataStorage()));
             SfxService sfx = new SfxService(settings);
             try
             {
@@ -93,7 +93,7 @@ namespace GDF.Audio.Tests.EditMode
         [Test]
         public void StopAll_DoesNotThrow_WhenIdle()
         {
-            AudioSettingsService settings = new AudioSettingsService(new InMemoryLocalDataStorage());
+            AudioSettingsService settings = new AudioSettingsService(new LocalDataAudioSettingsStore(new InMemoryLocalDataStorage()));
             SfxService sfx = new SfxService(settings);
             try
             {
@@ -108,7 +108,7 @@ namespace GDF.Audio.Tests.EditMode
         [Test]
         public void Dispose_Idempotent()
         {
-            AudioSettingsService settings = new AudioSettingsService(new InMemoryLocalDataStorage());
+            AudioSettingsService settings = new AudioSettingsService(new LocalDataAudioSettingsStore(new InMemoryLocalDataStorage()));
             SfxService sfx = new SfxService(settings);
             sfx.Dispose();
             Assert.That(() => sfx.Dispose(), Throws.Nothing);

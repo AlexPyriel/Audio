@@ -14,14 +14,14 @@ namespace GDF.Audio.Tests.EditMode
         [Test]
         public void Constructor_NullStorage_Throws()
         {
-            Assert.That(() => new AudioSettingsService(null), Throws.ArgumentNullException);
+            Assert.That(() => new AudioSettingsService(new LocalDataAudioSettingsStore(null)), Throws.ArgumentNullException);
         }
 
         [Test]
         public void Constructor_EmptyStorage_UsesDefaults()
         {
             InMemoryLocalDataStorage storage = new InMemoryLocalDataStorage();
-            AudioSettingsService service = new AudioSettingsService(storage);
+            AudioSettingsService service = new AudioSettingsService(new LocalDataAudioSettingsStore(storage));
 
             Assert.That(service.GetVolume(EAudioBus.Master), Is.EqualTo(1f));
             Assert.That(service.GetVolume(EAudioBus.Music), Is.EqualTo(1f));
@@ -36,7 +36,7 @@ namespace GDF.Audio.Tests.EditMode
         {
             // Defaults need no file: a failed write must not stop the game from starting.
             InMemoryLocalDataStorage storage = new InMemoryLocalDataStorage();
-            AudioSettingsService service = new AudioSettingsService(storage);
+            AudioSettingsService service = new AudioSettingsService(new LocalDataAudioSettingsStore(storage));
             Assert.That(storage.SaveCount, Is.EqualTo(0));
         }
 
@@ -56,7 +56,7 @@ namespace GDF.Audio.Tests.EditMode
             storage.Save(seed);
             int saveCountBefore = storage.SaveCount;
 
-            AudioSettingsService service = new AudioSettingsService(storage);
+            AudioSettingsService service = new AudioSettingsService(new LocalDataAudioSettingsStore(storage));
 
             Assert.That(service.GetVolume(EAudioBus.Master), Is.EqualTo(0.3f));
             Assert.That(service.GetVolume(EAudioBus.Music), Is.EqualTo(0.7f));
@@ -114,7 +114,7 @@ namespace GDF.Audio.Tests.EditMode
         public void SetVolume_PersistsToStorage()
         {
             InMemoryLocalDataStorage storage = new InMemoryLocalDataStorage();
-            AudioSettingsService service = new AudioSettingsService(storage);
+            AudioSettingsService service = new AudioSettingsService(new LocalDataAudioSettingsStore(storage));
             int saveCountBefore = storage.SaveCount;
 
             service.SetVolume(EAudioBus.Music, 0.25f);
@@ -241,7 +241,7 @@ namespace GDF.Audio.Tests.EditMode
 
         private static AudioSettingsService CreateService()
         {
-            return new AudioSettingsService(new InMemoryLocalDataStorage());
+            return new AudioSettingsService(new LocalDataAudioSettingsStore(new InMemoryLocalDataStorage()));
         }
     }
 }

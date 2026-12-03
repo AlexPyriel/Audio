@@ -19,7 +19,7 @@ namespace GDF.Audio.Tests.EditMode
         public void SetUp()
         {
             _clip = AudioClip.Create("IgnoreListenerPauseTestClip", SAMPLE_RATE, 1, SAMPLE_RATE, false);
-            _settings = new AudioSettingsService(new InMemoryLocalDataStorage());
+            _settings = new AudioSettingsService(new LocalDataAudioSettingsStore(new InMemoryLocalDataStorage()));
         }
 
         [TearDown]

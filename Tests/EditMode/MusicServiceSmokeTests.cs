@@ -20,7 +20,7 @@ namespace GDF.Audio.Tests.EditMode
         [Test]
         public void Constructor_ValidSettings_DoesNotThrow()
         {
-            AudioSettingsService settings = new AudioSettingsService(new InMemoryLocalDataStorage());
+            AudioSettingsService settings = new AudioSettingsService(new LocalDataAudioSettingsStore(new InMemoryLocalDataStorage()));
             MusicService music = new MusicService(settings);
             music.Dispose();
         }
@@ -28,7 +28,7 @@ namespace GDF.Audio.Tests.EditMode
         [Test]
         public void Play_NullCue_LogsWarning()
         {
-            AudioSettingsService settings = new AudioSettingsService(new InMemoryLocalDataStorage());
+            AudioSettingsService settings = new AudioSettingsService(new LocalDataAudioSettingsStore(new InMemoryLocalDataStorage()));
             MusicService music = new MusicService(settings);
             try
             {
@@ -44,7 +44,7 @@ namespace GDF.Audio.Tests.EditMode
         [Test]
         public void Play_CueWithNullClip_LogsWarning()
         {
-            AudioSettingsService settings = new AudioSettingsService(new InMemoryLocalDataStorage());
+            AudioSettingsService settings = new AudioSettingsService(new LocalDataAudioSettingsStore(new InMemoryLocalDataStorage()));
             MusicService music = new MusicService(settings);
             try
             {
@@ -61,7 +61,7 @@ namespace GDF.Audio.Tests.EditMode
         [Test]
         public void Stop_BeforePlay_NoOp()
         {
-            AudioSettingsService settings = new AudioSettingsService(new InMemoryLocalDataStorage());
+            AudioSettingsService settings = new AudioSettingsService(new LocalDataAudioSettingsStore(new InMemoryLocalDataStorage()));
             MusicService music = new MusicService(settings);
             try
             {
@@ -77,7 +77,7 @@ namespace GDF.Audio.Tests.EditMode
         [Test]
         public void Pause_BeforePlay_NoOp()
         {
-            AudioSettingsService settings = new AudioSettingsService(new InMemoryLocalDataStorage());
+            AudioSettingsService settings = new AudioSettingsService(new LocalDataAudioSettingsStore(new InMemoryLocalDataStorage()));
             MusicService music = new MusicService(settings);
             try
             {
@@ -92,7 +92,7 @@ namespace GDF.Audio.Tests.EditMode
         [Test]
         public void Resume_WithoutPause_NoOp()
         {
-            AudioSettingsService settings = new AudioSettingsService(new InMemoryLocalDataStorage());
+            AudioSettingsService settings = new AudioSettingsService(new LocalDataAudioSettingsStore(new InMemoryLocalDataStorage()));
             MusicService music = new MusicService(settings);
             try
             {
@@ -107,7 +107,7 @@ namespace GDF.Audio.Tests.EditMode
         [Test]
         public void Dispose_Idempotent()
         {
-            AudioSettingsService settings = new AudioSettingsService(new InMemoryLocalDataStorage());
+            AudioSettingsService settings = new AudioSettingsService(new LocalDataAudioSettingsStore(new InMemoryLocalDataStorage()));
             MusicService music = new MusicService(settings);
             music.Dispose();
             Assert.That(() => music.Dispose(), Throws.Nothing);

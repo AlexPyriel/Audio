@@ -45,13 +45,13 @@ namespace GDF.Audio
         public float CooldownSeconds;
 
         /// <summary>
-        /// Maximum simultaneous voices for the cue. <c>0</c> means unlimited.
+        /// Maximum simultaneous voices for the cue. <c>0</c> means limited only by the pool.
         /// </summary>
         public int MaxVoices;
 
         /// <summary>
-        /// Unity voice-stealing priority. Lower values are less likely to be culled by the engine when the
-        /// platform voice budget is exhausted.
+        /// Importance of the cue, on Unity's scale: a lower value matters more. When every voice of the pool sounds, a new
+        /// sound takes the voice of a less important one; the engine uses the same value when the platform runs out of voices.
         /// </summary>
         [Range(0, 255)]
         public int Priority = 128;
@@ -64,7 +64,7 @@ namespace GDF.Audio
         public float SpatialBlend;
 
         /// <summary>
-        /// Whether the cue loops until explicitly stopped through the returned <c>SfxHandle</c>.
+        /// Whether the cue loops until explicitly stopped through the returned <see cref="SfxHandle"/>.
         /// </summary>
         public bool Loop;
 
@@ -73,6 +73,12 @@ namespace GDF.Audio
         /// sounds so they freeze with the game; turn it on for UI sounds that must stay audible in a pause menu.
         /// </summary>
         public bool IgnoreListenerPause;
+
+        /// <summary>
+        /// Whether the cue is muffled while the game muffles sounds through <c>ISfxService.SetMuffle</c>, for example
+        /// outdoor sounds heard from a shelter. Leave it off for sounds that stay clear, such as the interface.
+        /// </summary>
+        public bool Muffled;
 
         /// <inheritdoc />
         void ISerializationCallbackReceiver.OnBeforeSerialize()

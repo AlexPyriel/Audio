@@ -1,5 +1,32 @@
 # Changelog
 
+## [5.0.0] - 2026-12-03
+
+Breaking release: sound effects return handles and play on a fixed pool of voices with stealing by priority, a muffle
+filters marked sounds, music reports a finished track and restarts on request, and the settings store can be replaced.
+
+### Added
+
+- `SfxHandle` from every `ISfxService.Play`: `Stop(handle, fadeSeconds)`, `Move(handle, position)`, `IsPlaying(handle)`.
+- `SfxPlayArgs` (`At`, `WithGain`, `WithFadeIn`, `Looped`) and `Play(cue, args)`.
+- `SfxCue.Muffled`, `ISfxService.SetMuffle(cutoffHz, volume)` and `ClearMuffle()`: a low-pass filter and a volume drop
+  on every marked sound, playing or started later.
+- `IMusicService.TrackFinished` and `Play(cue, restart: true)`.
+- `IAudioSettingsStore` with `LocalDataAudioSettingsStore`; `AudioVContainerInstaller.WithSettingsStore<TStore>()`.
+- `SfxServiceConfig` and `AudioVContainerInstaller.WithSfxVoices(n)`.
+
+### Changed (breaking)
+
+- `ISfxService.Play` returns `SfxHandle`; `Stop(SfxCue)` takes an optional fade.
+- The SFX pool has a fixed number of voices (32 by default) instead of 16 that grow without limit. A full pool gives a
+  fading voice, then the least important, oldest one to a new sound; a sound less important than every voice does
+  not play.
+- `Play(cue)` plays in 2D even for a cue with a spatial blend, as the contract always said.
+- Playing, moving and stopping a sound allocate nothing; one-shots end by their length on real time, not by polling
+  `AudioSource.isPlaying`.
+- `AudioSettingsService` takes an `IAudioSettingsStore` instead of `ILocalDataStorage`.
+- Requires `com.gdf.local-data-storage` 6.0.0.
+
 ## [4.0.1] - 2026-11-30
 
 Patch release: the 4.0.0 changelog section opens with its summary. No code changes.
