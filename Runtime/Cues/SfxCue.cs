@@ -64,9 +64,44 @@ namespace GDF.Audio
         public float SpatialBlend;
 
         /// <summary>
+        /// How a positional cue gets quieter with distance. The default, <see cref="ESfxRolloff.Logarithmic"/>, is
+        /// Unity's; <see cref="ESfxRolloff.Linear"/> falls evenly from <see cref="MinDistance"/> to silence at
+        /// <see cref="MaxDistance"/>. Applies only when <see cref="SpatialBlend"/> is above <c>0</c>.
+        /// </summary>
+        public ESfxRolloff Rolloff = ESfxRolloff.Logarithmic;
+
+        /// <summary>
+        /// Distance in metres within which a positional cue plays at full volume. Unity's default is <c>1</c>.
+        /// </summary>
+        [Min(0f)]
+        public float MinDistance = 1f;
+
+        /// <summary>
+        /// Distance in metres where the fall of a positional cue ends: with <see cref="ESfxRolloff.Linear"/> the cue
+        /// is silent beyond it, with <see cref="ESfxRolloff.Logarithmic"/> it stops getting quieter. Unity's default is
+        /// <c>500</c>; a value below <see cref="MinDistance"/> plays as <see cref="MinDistance"/>.
+        /// </summary>
+        [Min(0f)]
+        public float MaxDistance = 500f;
+
+        /// <summary>
+        /// Pitch shift of a positional cue that moves relative to the listener (the Doppler effect), from <c>0</c>
+        /// (none) to <c>5</c>. Unity's default is <c>1</c>; turn it to <c>0</c> for a top-down camera, where a moving
+        /// listener would bend every sound.
+        /// </summary>
+        [Range(0f, 5f)]
+        public float DopplerLevel = 1f;
+
+        /// <summary>
         /// Whether the cue loops until explicitly stopped through the returned <see cref="SfxHandle"/>.
         /// </summary>
         public bool Loop;
+
+        /// <summary>
+        /// Whether a looping play starts at a random point of the clip instead of its beginning, so several copies of
+        /// one loop started together do not sound in phase. Has no effect on a sound that does not loop.
+        /// </summary>
+        public bool RandomLoopStart;
 
         /// <summary>
         /// Whether the cue keeps playing while <c>AudioListener.pause</c> is set. Leave it off for gameplay
@@ -94,6 +129,9 @@ namespace GDF.Audio
             Volume = 1f;
             PitchRange = new Vector2(1f, 1f);
             Priority = 128;
+            MinDistance = 1f;
+            MaxDistance = 500f;
+            DopplerLevel = 1f;
         }
     }
 }

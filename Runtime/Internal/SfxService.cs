@@ -23,6 +23,7 @@ namespace GDF.Audio.Internal
         private const float OPEN_CUTOFF_HZ = 22000f;
         private const float MIN_CUTOFF_HZ = 10f;
         private const float MIN_PITCH = 0.01f;
+        private const float MAX_DOPPLER = 5f;
 
         private readonly IAudioSettingsService _settings;
         private readonly GameObject _root;
@@ -277,6 +278,12 @@ namespace GDF.Audio.Internal
             source.outputAudioMixerGroup = cue.MixerGroup;
             source.ignoreListenerPause = cue.IgnoreListenerPause;
             source.spatialBlend = args.Positioned ? Mathf.Clamp01(cue.SpatialBlend) : 0f;
+            // Every play sets the whole fall-off, so a reused voice keeps nothing of the cue it played before.
+            float minDistance = Mathf.Max(0f, cue.MinDistance);
+            source.rolloffMode = cue.Rolloff == ESfxRolloff.Linear ? AudioRolloffMode.Linear : AudioRolloffMode.Logarithmic;
+            source.minDistance = minDistance;
+            source.maxDistance = Mathf.Max(minDistance, cue.MaxDistance);
+            source.dopplerLevel = Mathf.Clamp(cue.DopplerLevel, 0f, MAX_DOPPLER);
             if (args.Positioned)
                 source.transform.position = args.Position;
             else
@@ -294,6 +301,9 @@ namespace GDF.Audio.Internal
             voice.Order = ++_order;
             Apply(voice);
             source.Play();
+            // Copies of one loop started together would sound in phase: each starts at its own point of the clip.
+            if (loop && cue.RandomLoopStart && clip.samples > 1)
+                source.timeSamples = UnityEngine.Random.Range(0, clip.samples);
         }
 
         private void FadeOut(Voice voice, float fadeSeconds)

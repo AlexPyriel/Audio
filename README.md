@@ -10,6 +10,9 @@ Assembly name: `GDF.Audio`
 - Public API: `ISfxService`, `IMusicService`, `IAudioSettingsService`.
 - Cue-driven playback: pass a resolved `SfxCue` or `MusicCue` value and play. Catalog ownership and clip resolution stay in the host project.
 - `SfxCue` supports clip variations, pitch randomization, mixer group routing, cooldown, max-voices, priority, spatial blend, and looping.
+- Per-cue fall-off of positional sound: `Rolloff` (logarithmic or linear), `MinDistance`, `MaxDistance` and
+  `DopplerLevel`, with Unity's `AudioSource` values by default; `RandomLoopStart` starts a loop at a random point of
+  its clip, so copies of one loop do not sound in phase.
 - `MusicCue` supports per-cue mixer group, symmetric fade-in/out, and loop control for background tracks or one-shot stingers.
 - `TrackFinished` reports a track that played to its end, for a game's own playlist; `Play(cue, restart: true)`
   starts the current track again.
@@ -46,7 +49,7 @@ numbers from a package's own `dependencies`, so it cannot fetch git-hosted ones 
 already has:
 
 ```json
-"com.gdf.audio": "https://github.com/AlexPyriel/Audio.git#v5.0.0",
+"com.gdf.audio": "https://github.com/AlexPyriel/Audio.git#v5.1.0",
 "com.gdf.local-data-storage": "https://github.com/AlexPyriel/LocalDataStorage.git#v6.0.0",
 "com.cysharp.unitask": "https://github.com/Cysharp/UniTask.git?path=src/UniTask/Assets/Plugins/UniTask#2.5.11"
 ```
@@ -56,7 +59,7 @@ For development tracking (not recommended for production), use `#main` instead o
 You can also install it from Unity Package Manager:
 
 - `Window -> Package Manager -> + -> Add package from git URL...`
-- `https://github.com/AlexPyriel/Audio.git#v5.0.0`
+- `https://github.com/AlexPyriel/Audio.git#v5.1.0`
 
 ## Usage
 
@@ -130,7 +133,13 @@ public static class GameSfx
     {
         Clips = new[] { /* ... */ },
         Volume = 0.6f,
+        SpatialBlend = 1f,
+        Rolloff = ESfxRolloff.Linear,   // full volume within 3 m, silent beyond 30 m
+        MinDistance = 3f,
+        MaxDistance = 30f,
+        DopplerLevel = 0f,              // a top-down camera: no pitch bend from a moving listener
         Loop = true,
+        RandomLoopStart = true,
     };
 }
 

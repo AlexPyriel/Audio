@@ -1,5 +1,17 @@
 # Changelog
 
+## [5.1.0] - 2026-12-16
+
+Minor release: a cue sets the fall-off, the Doppler level and the loop start of the voice that plays it. Cues that
+do not set them sound as before.
+
+### Added
+
+- `SfxCue.Rolloff` (`ESfxRolloff`: `Logarithmic`, `Linear`), `MinDistance`, `MaxDistance` and `DopplerLevel`, applied
+  to the voice on every play; the defaults are Unity's `AudioSource` values (logarithmic, 1 m, 500 m, Doppler 1), also
+  for a cue added in the inspector and a cue saved by 5.0. A maximum distance below the minimum plays as the minimum.
+- `SfxCue.RandomLoopStart`: a looping play starts at a random point of its clip.
+
 ## [5.0.0] - 2026-12-03
 
 Breaking release: sound effects return handles and play on a fixed pool of voices with stealing by priority, a muffle

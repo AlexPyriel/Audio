@@ -20,6 +20,10 @@ namespace GDF.Audio.Tests.EditMode
 
                 Assert.AreEqual(1f, catalog.Sfx[0].Volume, "SfxCue.Volume");
                 Assert.AreEqual(new Vector2(1f, 1f), catalog.Sfx[0].PitchRange, "SfxCue.PitchRange");
+                Assert.AreEqual(ESfxRolloff.Logarithmic, catalog.Sfx[0].Rolloff, "SfxCue.Rolloff");
+                Assert.AreEqual(1f, catalog.Sfx[0].MinDistance, "SfxCue.MinDistance");
+                Assert.AreEqual(500f, catalog.Sfx[0].MaxDistance, "SfxCue.MaxDistance");
+                Assert.AreEqual(1f, catalog.Sfx[0].DopplerLevel, "SfxCue.DopplerLevel");
                 Assert.AreEqual(1f, catalog.Music[0].Volume, "MusicCue.Volume");
                 Assert.IsTrue(catalog.Music[0].Loop, "MusicCue.Loop");
                 Assert.IsTrue(catalog.Music[0].IgnoreListenerPause, "MusicCue.IgnoreListenerPause");
