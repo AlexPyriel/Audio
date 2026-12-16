@@ -1,5 +1,16 @@
 # Changelog
 
+## [5.1.1] - 2026-12-16
+
+Patch release: the SFX and music services allocate nothing per frame.
+
+### Fixed
+
+- `SfxService` and `MusicService` waited for each frame through `UniTask.Yield(...).SuppressCancellationThrow()`,
+  which wraps every pending wait in a new object: 24 B of garbage per service on every frame of the game (48–72 B per
+  frame measured on an Android player). The loops now await a plain `UniTask.Yield`, whose promise comes from UniTask's
+  pool, and end on the cancellation of `Dispose`.
+
 ## [5.1.0] - 2026-12-16
 
 Minor release: a cue sets the fall-off, the Doppler level and the loop start of the voice that plays it. Cues that

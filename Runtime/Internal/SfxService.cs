@@ -457,16 +457,23 @@ namespace GDF.Audio.Internal
 
         private async UniTaskVoid RunLoopAsync(CancellationToken token)
         {
-            while (!token.IsCancellationRequested)
+            try
             {
-                bool cancelled = await UniTask.Yield(PlayerLoopTiming.Update, token).SuppressCancellationThrow();
-                if (cancelled)
-                    return;
+                while (!token.IsCancellationRequested)
+                {
+                    // A plain Yield takes its promise from UniTask's pool; SuppressCancellationThrow would wrap every
+                    // pending frame in a new object, garbage on every frame of the game.
+                    await UniTask.Yield(PlayerLoopTiming.Update, token);
 
-                double now = Now();
-                float deltaSeconds = (float)(now - _lastTickTime);
-                _lastTickTime = now;
-                Advance(deltaSeconds);
+                    double now = Now();
+                    float deltaSeconds = (float)(now - _lastTickTime);
+                    _lastTickTime = now;
+                    Advance(deltaSeconds);
+                }
+            }
+            catch (OperationCanceledException) when (token.IsCancellationRequested)
+            {
+                // Dispose stopped the loop.
             }
         }
 
